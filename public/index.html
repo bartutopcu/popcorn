@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070709" />
+<title>popcorn</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23121116'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle'%3E%F0%9F%8D%BF%3C/text%3E%3C/svg%3E" />
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',Roboto,sans-serif;scrollbar-width:thin;scrollbar-color:#26242d transparent}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#26242d;border-radius:5px}::-webkit-scrollbar-track{background:transparent}
+::selection{background:rgba(209,36,47,.4);color:#fff}
+:root{
+  --bg:#0e0d11;
+  --bg2:#0a090c;
+  --bg3:#070709;
+  --panel:#141318;
+  --hover:#1c1a22;
+  --sel:#24212b;
+  --text:#e2dfe8;
+  --head:#faf8ff;
+  --mute:#7b7688;
+  --red:#d1242f;
+  --red-hover:#e32d39;
+  --red-dim:rgba(209,36,47,.16);
+  --green:#2ea043;
+  --warn:#d97706;
+  --line:rgba(255,255,255,.07);
+}
+html,body{height:100%}
+body{background:var(--bg3);color:var(--text);overflow:hidden;font-size:14px;-webkit-font-smoothing:antialiased}
+button{border:0;background:none;color:inherit;cursor:pointer;font-size:.86rem}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input[type=text],select,textarea{background:#09080b;color:var(--head);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:.92rem;outline:none;width:100%;transition:border-color .15s,background .15s}
+input[type=text]:focus,select:focus,textarea:focus{border-color:var(--red);background:#0d0c10}
+[hidden]{display:none!important}
+.hide{display:none!important}
+
+/* Ortak bileşenler */
+.ib{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.ib svg.slash{position:absolute;inset:0;margin:auto}
+
+.btn{background:var(--red);color:#fff;font-weight:600;padding:10px 16px;border-radius:8px;border:1px solid rgba(255,255,255,.08);transition:background .15s,transform .1s}
+.btn:hover{background:var(--red-hover)}
+.btn:active{transform:translateY(1px)}
+.btn.grey{background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.btn.grey:hover{background:var(--hover);color:var(--head)}
+.btn.grey.active{background:var(--sel);border-color:rgba(209,36,47,.5);color:#fff}
+
+.badge{background:var(--red);color:#fff;border-radius:6px;font-size:.66rem;font-weight:700;padding:1px 5px}
+.icon-btn{width:32px;height:32px;border-radius:7px;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;transition:background .12s,color .12s}
+.icon-btn:hover{background:var(--hover);color:var(--head)}
+
+.tag{background:var(--red);color:#fff;font-size:.58rem;font-weight:700;border-radius:4px;padding:2px 5px;letter-spacing:.5px;text-transform:uppercase}
+.crown{color:#ff5c66;display:inline-flex}
+
+.av{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;color:#fff;font-weight:700;flex-shrink:0;border:1px solid rgba(255,255,255,.1);transition:box-shadow .12s}
+.av.speaking{box-shadow:0 0 0 2.5px var(--green)}
+
+/* ============================================================
+   GİRİŞ EKRANI SAHNESİ (Toplu Kadife Perdeler + Kırmızı Işık + Koltuklar)
+   ============================================================ */
+.login-stage{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.login-stage .red-beam{
+  position:absolute;top:-12%;left:50%;transform:translateX(-50%);
+  width:95%;height:82%;
+  background:radial-gradient(ellipse at 50% 0%,rgba(220,30,42,.32) 0%,rgba(135,12,20,.14) 48%,transparent 76%);
+}
+.login-stage .curtain-svg{
+  position:absolute;top:0;height:100%;
+  width:clamp(140px,26vw,380px);
+  filter:drop-shadow(0 16px 32px rgba(0,0,0,.85));
+}
+.login-stage .curtain-svg.left{left:0}
+.login-stage .curtain-svg.right{right:0;transform:scaleX(-1)}
+@media(max-width:700px){
+  .login-stage .curtain-svg{width:110px}
+}
+
+/* Ortak Sinema Koltukları */
+.seats-back{
+  position:absolute;left:0;right:0;bottom:-6px;height:52px;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='52' viewBox='0 0 64 52'%3E%3Cpath d='M8 21c0-5 4-9 9-9h30c5 0 9 4 9 9v24H8V21z' fill='%23110f15' stroke='%231d1924' stroke-width='1.5'/%3E%3Crect x='3' y='27' width='6' height='22' rx='3' fill='%230c0a0f'/%3E%3Crect x='55' y='27' width='6' height='22' rx='3' fill='%230c0a0f'/%3E%3Cpath d='M13 12h38v4H13z' fill='%2318141e'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;background-position:bottom center;
+}
+.seats-front{
+  position:absolute;left:-24px;right:0;bottom:-14px;height:42px;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='76' height='46' viewBox='0 0 76 46'%3E%3Cpath d='M9 17c0-5 4-9 9-9h40c5 0 9 4 9 9v26H9V17z' fill='%2309080c' stroke='%2315121b' stroke-width='1.5'/%3E%3Crect x='3' y='23' width='7' height='22' rx='3' fill='%23060508'/%3E%3Crect x='66' y='23' width='7' height='22' rx='3' fill='%23060508'/%3E%3C/svg%3E");
+  background-repeat:repeat-x;background-position:bottom center;
+}
+
+/* ============================================================
+   GİRİŞ EKRANI BİLETİ
+   ============================================================ */
+#login{height:100%;display:grid;place-items:center;padding:16px;position:relative;background:#070709}
+.ticket{
+  position:relative;z-index:2;
+  width:100%;max-width:380px;
+  border-radius:16px;
+  filter:drop-shadow(0 24px 52px rgba(0,0,0,.9));
+}
+.ticket-top{
+  padding:28px 26px 14px;
+  background:linear-gradient(180deg,#191720 0%,#121117 100%);
+  border-radius:16px 16px 0 0;
+  text-align:center;
+}
+.ticket-brand{display:inline-flex;align-items:center;gap:10px;margin-bottom:8px}
+.ticket-brand .pop{font-size:1.75rem;line-height:1}
+.ticket-brand h1{font-size:1.85rem;font-weight:800;letter-spacing:-.8px;color:var(--head)}
+.ticket-sub{color:var(--mute);font-size:.87rem;line-height:1.45}
+
+.ticket-tear{
+  position:relative;height:22px;display:flex;align-items:center;
+  background:
+    radial-gradient(circle 11px at 0 50%, transparent 11px, #121117 11.5px) left center / 50.5% 100% no-repeat,
+    radial-gradient(circle 11px at 100% 50%, transparent 11px, #121117 11.5px) right center / 50.5% 100% no-repeat;
+}
+.ticket-tear hr{
+  width:100%;border:0;border-top:1.5px dashed rgba(255,255,255,.14);margin:0 18px;
+}
+
+.ticket-body{
+  padding:14px 26px 24px;
+  background:#121117;
+  border-radius:0 0 16px 16px;
+  display:flex;flex-direction:column;gap:14px;
+}
+.ticket-meta{
+  display:flex;justify-content:space-between;
+  font-size:.69rem;font-weight:700;letter-spacing:1px;text-transform:uppercase;
+  color:#ff6b74;background:var(--red-dim);
+  padding:6px 10px;border-radius:6px;border:1px solid rgba(209,36,47,.26);
+}
+.ticket-body .btn{padding:12px;font-size:.95rem;width:100%}
+#login-error{color:#ff6b74;font-size:.83rem;text-align:center;min-height:1.1em}
+.ticket-foot{display:flex;justify-content:center;padding-top:2px}
+.ticket-foot a{color:var(--mute);display:inline-flex;padding:4px;transition:color .15s}
+.ticket-foot a:hover{color:var(--head)}
+
+/* ============================================================
+   ANA UYGULAMA İSKELETİ (Sol: Salondakiler | Orta: Sahne | Sağ: Sohbet)
+   ============================================================ */
+#app{display:flex;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);background:var(--bg3)}
+
+/* Sol Panel: Çevrimiçi */
+#left-side{
+  width:240px;background:var(--bg2);display:flex;flex-direction:column;
+  flex-shrink:0;border-right:1px solid var(--line);min-height:0;z-index:5;
+}
+#members{flex:1;overflow-y:auto;padding:10px 8px}
+.cat{padding:8px 8px 6px;font-size:.68rem;font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.9px}
+.mem{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:7px;cursor:pointer;transition:background .1s}
+.mem:hover{background:var(--hover)}
+.mem .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500;font-size:.88rem}
+.mem .st{display:inline-flex;gap:5px;align-items:center;color:var(--mute)}
+.avs{position:relative;display:inline-flex}
+.sd{position:absolute;right:-1px;bottom:-1px;width:10px;height:10px;border-radius:50%;background:var(--green);border:2px solid var(--bg2)}
+.sd.mt{background:var(--warn)}.sd.dn{background:var(--red)}
+
+/* Orta Sahne: Perdesiz, Kırmızı Ambiyans + Koltuklar */
+#stage{flex:1;display:flex;flex-direction:column;min-width:0;position:relative;background:var(--bg3)}
+.stage-ambient{
+  position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0;
+  background:radial-gradient(75% 45% at 50% 0%,rgba(209,36,47,.11) 0%,transparent 75%);
+}
+
+.topbar{
+  height:50px;padding:0 14px;display:flex;align-items:center;gap:8px;
+  background:rgba(10,9,12,.92);border-bottom:1px solid var(--line);
+  flex-shrink:0;z-index:5;
+}
+.brand{display:flex;align-items:center;gap:8px;font-size:1.08rem;font-weight:800;letter-spacing:-.4px;color:var(--head);white-space:nowrap}
+.topbar h3{color:var(--text);font-size:.88rem;font-weight:500;display:flex;align-items:center;gap:8px;flex:1;min-width:0;overflow:hidden;white-space:nowrap;padding-left:10px;margin-left:2px;border-left:1px solid var(--line)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex-shrink:0}
+.count{background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:6px;font-size:.7rem;padding:1px 7px;font-weight:600}
+.topbar .btn{padding:6px 11px;font-size:.8rem;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+
+#alone{
+  margin:12px auto 0;padding:8px 14px;border-radius:9px;
+  background:var(--panel);border:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  font-size:.85rem;color:var(--text);z-index:3;max-width:calc(100% - 24px);
+}
+#alone .btn{padding:5px 11px;font-size:.8rem;display:inline-flex;gap:6px;align-items:center}
+
+/* Sağ Panel: Salon Sohbeti */
+#right-side{
+  width:320px;background:var(--bg);display:flex;flex-direction:column;
+  flex-shrink:0;border-left:1px solid var(--line);min-height:0;z-index:5;
+}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#chat .cat{padding:12px 14px 6px;border-bottom:1px solid var(--line)}
+#msgs{flex:1;overflow-y:auto;padding:4px 0 8px}
+.msg{display:flex;gap:10px;padding:2px 14px;position:relative}
+.msg.first{margin-top:11px}
+.msg:hover{background:rgba(255,255,255,.02)}
+.msg .gut{width:32px;flex-shrink:0;font-size:.6rem;color:var(--mute);text-align:center;padding-top:4px}
+.msg .gut .t{visibility:hidden}.msg:hover .gut .t{visibility:visible}
+.msg .body{min-width:0;flex:1}
+.msg .hd{display:flex;gap:7px;align-items:baseline}
+.msg .hd b{color:var(--head);font-size:.88rem}.msg .hd small{color:var(--mute);font-size:.68rem}
+.msg .tx{line-height:1.4;word-break:break-word;white-space:pre-wrap;font-size:.89rem}
+.msg .tx a{color:#ff6b74;text-decoration:none}.msg .tx a:hover{text-decoration:underline}
+.msg .tx img.chat-img{display:block;max-width:100%;max-height:200px;border-radius:8px;margin-top:6px;border:1px solid var(--line)}
+.mention{background:var(--red-dim);color:#ff8088;border-radius:4px;padding:0 4px;font-weight:600}
+.msg.mentioned{background:rgba(209,36,47,.08);box-shadow:inset 2.5px 0 var(--red)}
+.msg .tools{position:absolute;right:10px;top:-10px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:6px}
+.msg:hover .tools{display:flex}
+.sysmsg{text-align:center;color:var(--mute);font-size:.74rem;padding:5px 12px}
+.typing{height:18px;padding:0 14px;font-size:.73rem;color:var(--mute)}
+.composer{padding:0 10px 10px;position:relative}
+.cbox{display:flex;align-items:flex-end;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:2px 4px;transition:border-color .15s}
+.cbox:focus-within{border-color:rgba(209,36,47,.55)}
+.cbox textarea{background:none;border:0;resize:none;max-height:130px;padding:9px 6px;line-height:1.3;font-size:.88rem}
+.cbox .icon-btn[data-act=send]{color:#fff;background:var(--red);margin:3px}
+.cbox .icon-btn[data-act=send]:hover{background:var(--red-hover)}
+#emojis{position:absolute;right:10px;bottom:54px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:7px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;box-shadow:0 12px 28px rgba(0,0,0,.8);z-index:20}
+#emojis button{font-size:1.15rem;padding:4px;border-radius:5px}#emojis button:hover{background:var(--hover)}
+
+/* ============================================================
+   YAYIN & KAMERA SAHNESİ
+   ============================================================ */
+#stage-main{flex:1;display:flex;flex-direction:column;min-height:0;z-index:2;padding:0 16px}
+#focus{flex:1;min-height:0;display:flex;padding:12px 0 0}
+#grid{padding:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;align-content:center;flex:1;overflow-y:auto}
+#stage-main.has-focus #grid{flex:0 0 120px;display:flex;overflow-x:auto;overflow-y:hidden;align-content:unset}
+#stage-main.has-focus #grid .tile{width:190px;flex-shrink:0;height:100%;aspect-ratio:auto}
+
+.tile{
+  position:relative;
+  background:#0f0e13;
+  border:1px solid var(--line);
+  border-radius:10px;
+  overflow:hidden;
+  aspect-ratio:16/9;
+  display:grid;place-items:center;
+  cursor:pointer;
+  box-shadow:0 10px 28px rgba(0,0,0,.6);
+  transition:border-color .15s,box-shadow .15s;
+}
+.tile:hover{border-color:rgba(209,36,47,.45)}
+.tile.speaking{box-shadow:0 0 0 2px var(--green),0 10px 28px rgba(0,0,0,.6)}
+.tile.focus{
+  flex:1;aspect-ratio:auto;min-height:0;
+  background:#030304;
+  border:1px solid rgba(255,255,255,.1);
+  box-shadow:0 18px 46px rgba(0,0,0,.88);
+}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.tile.self-cam video{transform:scaleX(-1);object-fit:cover}
+.tile .ph{color:var(--mute);font-size:.86rem}
+.tile .nameplate{
+  position:absolute;left:10px;bottom:10px;
+  background:rgba(8,7,10,.82);
+  padding:4px 9px;border-radius:6px;font-size:.76rem;
+  display:flex;gap:6px;align-items:center;color:var(--head);
+  border:1px solid var(--line);
+}
+.tile .tt{position:absolute;right:10px;top:10px;display:none;gap:6px;align-items:center}
+.tile:hover .tt{display:flex}
+.tile .tt button{background:rgba(8,7,10,.85);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:7px;padding:6px 8px}
+.tile .tt button:hover{background:var(--red)}
+.tile .tt input{width:76px;padding:0;height:4px;touch-action:none;accent-color:var(--red)}
+@media(hover:none){.tile .tt{display:flex}.tile .tt button{padding:8px 10px}}
+.tile:fullscreen{aspect-ratio:auto;width:100%;height:100%;border-radius:0;border:0}
+.tile:-webkit-full-screen{aspect-ratio:auto;width:100%;height:100%;border-radius:0;border:0}
+.tile.pfs{position:fixed;inset:0;z-index:100;border-radius:0;aspect-ratio:auto;width:100%!important;height:100%!important;border:0}
+.tile.pfs .tt{display:flex}
+body.pfs-on{overflow:hidden}
+
+/* Kontrol Barı */
+#ctrlbar{
+  display:flex;justify-content:center;align-items:center;gap:8px;
+  padding:8px 14px;flex-wrap:wrap;
+  background:rgba(15,14,19,.95);
+  border:1px solid var(--line);
+  border-radius:12px;
+  margin:4px auto 16px;
+  width:max-content;max-width:100%;
+  flex-shrink:0;
+  box-shadow:0 12px 32px rgba(0,0,0,.78);
+}
+#ctrlbar .rnd{
+  width:42px;height:42px;border-radius:9px;
+  background:var(--sel);color:var(--head);
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background .12s,color .12s;
+}
+#ctrlbar .rnd:hover{background:#322e3b}
+#ctrlbar .rnd.on{background:var(--green);color:#fff}
+#ctrlbar .rnd.off{background:#ebe8f0;color:#0e0d11}
+#ctrlbar .rnd.live{background:var(--red);color:#fff}
+#ctrlbar select{width:auto;padding:7px 9px;font-size:.8rem;border-radius:8px;background:#0a090d}
+
+/* Açılır Menüler & Modal */
+#ctx{position:fixed;z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;min-width:210px;box-shadow:0 14px 36px rgba(0,0,0,.85);display:flex;flex-direction:column;gap:9px}
+#ctx .h{display:flex;align-items:center;gap:8px;color:var(--head);font-size:.88rem}
+#ctx label{font-size:.75rem;color:var(--mute);display:flex;flex-direction:column;gap:5px}
+#ctx input[type=range]{padding:0;accent-color:var(--red)}
+#ctx button{text-align:left;padding:7px 9px;border-radius:6px}#ctx button.danger{color:#ff6b74}#ctx button:hover{background:var(--red);color:#fff}
+#modal{position:fixed;inset:0;background:rgba(4,4,6,.82);display:grid;place-items:center;z-index:70;padding:16px}
+#modal .box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:400px;display:flex;flex-direction:column;gap:13px;box-shadow:0 24px 60px rgba(0,0,0,.88)}
+#modal label{display:flex;flex-direction:column;gap:5px;font-size:.72rem;color:var(--mute);font-weight:700;text-transform:uppercase;letter-spacing:.5px}
+#modal .chk{flex-direction:row;align-items:center;text-transform:none;letter-spacing:0;font-size:.88rem;color:var(--text);font-weight:400;gap:9px}
+#modal .chk input{width:17px;height:17px;accent-color:var(--red)}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:80;align-items:center;pointer-events:none;width:max-content;max-width:calc(100vw - 24px)}
+#toast div{background:#16151c;color:var(--head);padding:10px 16px;border-radius:8px;border:1px solid rgba(209,36,47,.4);box-shadow:0 10px 28px rgba(0,0,0,.8);font-size:.85rem;text-align:center}
+#conn-lost{position:fixed;top:0;left:0;right:0;background:var(--red);color:#fff;text-align:center;padding:8px;z-index:90;font-weight:600}
+
+/* ============================================================
+   TABLET & MOBİL DÜZENİ
+   ============================================================ */
+@media(max-width:1100px){
+  #left-side{width:200px}
+  #right-side{width:280px}
+}
+@media(max-width:900px){
+  input[type=text],select,textarea{font-size:16px}
+  #stage-main{padding:0 10px}
+  #ctrlbar{padding:6px 10px;gap:6px;margin-bottom:10px}
+  #ctrlbar .rnd{width:40px;height:40px}
+  #grid{grid-template-columns:repeat(auto-fit,minmax(145px,1fr));padding:8px 0;gap:8px}
+  #stage-main.has-focus #grid{flex-basis:86px}
+  #stage-main.has-focus #grid .tile{width:125px}
+  #focus{padding:8px 0 0}
+}
+/* Dikey Tablet / Telefon: Üstte Sahne, Altta Sol-Sağ Paneller */
+@media(max-width:900px) and (orientation:portrait){
+  #app{flex-wrap:wrap;align-content:stretch}
+  #stage{order:1;width:100%;flex:1 1 54%;min-height:0}
+  #left-side{order:2;width:42%;height:46dvh;border-right:1px solid var(--line);border-top:1px solid var(--line)}
+  #right-side{order:3;width:58%;height:46dvh;border-left:0;border-top:1px solid var(--line)}
+  #left-side.hide + #stage + #right-side{width:100%}
+  #left-side:not(.hide) + #stage + #right-side.hide{width:100%;border-right:0}
+}
+/* Yatay Tablet / Telefon */
+@media(max-width:900px) and (orientation:landscape){
+  #left-side{width:175px}
+  #right-side{width:240px}
+}
+@media(max-height:500px){
+  .topbar{height:42px}
+  #ctrlbar{padding:4px 8px;gap:5px;margin-bottom:6px}
+  #ctrlbar .rnd{width:36px;height:36px}
+}
+@media(max-width:600px){
+  .topbar .lbl{display:none}
+  .topbar .btn{padding:7px 9px}
+  .brand b{display:none}
+  .topbar h3{padding-left:8px}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-stage" aria-hidden="true">
+    <div class="red-beam"></div>
+
+    <!-- Sol Toplanmış Kadife Perde -->
+    <svg class="curtain-svg left" viewBox="0 0 300 900" preserveAspectRatio="none">
+      <defs>
+        <linearGradient id="velvet-main" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#3a060b"/>
+          <stop offset="16%" stop-color="#8c111d"/>
+          <stop offset="30%" stop-color="#47080e"/>
+          <stop offset="48%" stop-color="#a81624"/>
+          <stop offset="65%" stop-color="#4a080f"/>
+          <stop offset="84%" stop-color="#961320"/>
+          <stop offset="100%" stop-color="#2c0408"/>
+        </linearGradient>
+        <linearGradient id="velvet-shade" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#000" stop-opacity=".42"/>
+          <stop offset="28%" stop-color="#000" stop-opacity="0"/>
+          <stop offset="56%" stop-color="#000" stop-opacity=".28"/>
+          <stop offset="100%" stop-color="#000" stop-opacity=".62"/>
+        </linearGradient>
+        <linearGradient id="gold-rope" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#9e6d14"/>
+          <stop offset="50%" stop-color="#f5c84c"/>
+          <stop offset="100%" stop-color="#8c5e0e"/>
+        </linearGradient>
+      </defs>
+
+      <path d="M0,0 L300,0 C295,185 215,380 86,515 C118,645 128,775 134,900 L0,900 Z" fill="url(#velvet-main)"/>
+      <path d="M0,0 L250,0 C240,180 175,375 76,515 C98,645 106,775 110,900 L0,900 Z" fill="url(#velvet-shade)"/>
+      <path d="M0,0 L175,0 C168,180 125,375 64,515 C78,645 84,775 86,900 L0,900 Z" fill="#1c0205" opacity=".45"/>
+      <path d="M0,0 L95,0 C92,180 74,375 50,515 C58,645 62,775 64,900 L0,900 Z" fill="#8f121e" opacity=".5"/>
+
+      <path d="M-4,492 Q44,516 90,514" fill="none" stroke="url(#gold-rope)" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="88" cy="524" r="8" fill="url(#gold-rope)"/>
+      <path d="M79,531 L97,531 L101,574 L75,574 Z" fill="url(#gold-rope)"/>
+      <line x1="83" y1="533" x2="81" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+      <line x1="88" y1="533" x2="88" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+      <line x1="93" y1="533" x2="95" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+    </svg>
+
+    <!-- Sağ Toplanmış Kadife Perde -->
+    <svg class="curtain-svg right" viewBox="0 0 300 900" preserveAspectRatio="none">
+      <path d="M0,0 L300,0 C295,185 215,380 86,515 C118,645 128,775 134,900 L0,900 Z" fill="url(#velvet-main)"/>
+      <path d="M0,0 L250,0 C240,180 175,375 76,515 C98,645 106,775 110,900 L0,900 Z" fill="url(#velvet-shade)"/>
+      <path d="M0,0 L175,0 C168,180 125,375 64,515 C78,645 84,775 86,900 L0,900 Z" fill="#1c0205" opacity=".45"/>
+      <path d="M0,0 L95,0 C92,180 74,375 50,515 C58,645 62,775 64,900 L0,900 Z" fill="#8f121e" opacity=".5"/>
+      <path d="M-4,492 Q44,516 90,514" fill="none" stroke="url(#gold-rope)" stroke-width="11" stroke-linecap="round"/>
+      <circle cx="88" cy="524" r="8" fill="url(#gold-rope)"/>
+      <path d="M79,531 L97,531 L101,574 L75,574 Z" fill="url(#gold-rope)"/>
+      <line x1="83" y1="533" x2="81" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+      <line x1="88" y1="533" x2="88" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+      <line x1="93" y1="533" x2="95" y2="573" stroke="#6b4506" stroke-width="1.5"/>
+    </svg>
+
+    <div class="seats-back"></div>
+    <div class="seats-front"></div>
+  </div>
+
+  <form class="ticket" id="login-form">
+    <div class="ticket-top">
+      <div class="ticket-brand"><span class="pop">🍿</span><h1>popcorn</h1></div>
+      <p class="ticket-sub">v1.0.0</p> <!--Versiyon Kontrol-->
+    </div>
+    <div class="ticket-tear" aria-hidden="true"><hr></div>
+    <div class="ticket-body">
+      <input type="text" id="l-user" placeholder="Adın veya takma adın" maxlength="20" autocomplete="off" />
+      <button class="btn" type="submit">Salona Gir</button>
+      <div id="login-error" role="alert"></div>
+      <div class="ticket-foot">
+        <a href="https://github.com/bartutopcu" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub">
+          <svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+      </div>
+    </div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <!-- SOL PANEL: ÇEVRİMİÇİ -->
+  <aside id="left-side">
+    <div id="members"><div class="cat" id="mem-title"></div><div id="mem-list"></div></div>
+  </aside>
+
+  <!-- ORTA SAHNE: YAYIN & KAMERA -->
+  <section id="stage">
+    <div class="stage-ambient" aria-hidden="true">
+      <div class="seats-back"></div>
+      <div class="seats-front"></div>
+    </div>
+
+    <div class="topbar">
+      <div class="brand"><span>🍿</span><b>popcorn</b></div>
+      <h3 id="title"></h3>
+      <button class="btn grey" id="tg-members" data-act="toggle-members" title="Salondakileri aç/kapat"><span data-icon="people" data-sz="15"></span><span class="lbl">Salondakiler</span></button>
+      <button class="btn grey" id="tg-chat" data-act="toggle-chat" title="Sohbeti aç/kapat"><span data-icon="chat" data-sz="15"></span><span class="lbl">Sohbet</span><span class="badge" id="chat-badge" hidden></span></button>
+      <button class="btn" data-act="invite" title="Davet linkini kopyala"><span data-icon="link" data-sz="15"></span><span class="lbl">Davet Et</span></button>
+    </div>
+
+    <div id="alone" hidden>
+      <span>🍿 Salon şimdilik boş. Arkadaşlarını davet etmek için linki gönder.</span>
+      <button class="btn" data-act="invite"><span data-icon="link" data-sz="14"></span> Linki Kopyala</button>
+    </div>
+
+    <div id="stage-main">
+      <div id="focus"></div>
+      <div id="grid"></div>
+      <div id="ctrlbar">
+        <button class="rnd" data-act="mic" title="Mikrofon"></button>
+        <button class="rnd" data-act="deaf" title="Kulaklık"></button>
+        <button class="rnd" data-act="cam" title="Kamera" data-icon="cam" data-sz="21"></button>
+        <button class="rnd" data-act="screen" title="Ekran paylaş" data-icon="screen" data-sz="21"></button>
+        <select id="q-res" title="Yayın çözünürlüğü"><option value="1080">1080p</option><option value="720" selected>720p</option><option value="480">480p</option></select>
+        <select id="q-fps" title="Yayın FPS"><option value="60">60 FPS</option><option value="30" selected>30 FPS</option></select>
+        <button class="rnd" data-act="settings" title="Ses ayarları" data-icon="gear" data-sz="21"></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SAĞ PANEL: SOHBET -->
+  <aside id="right-side">
+    <div id="chat">
+      <div class="cat" id="chat-title">Salon Sohbeti</div>
+      <div id="msgs" aria-live="polite"></div>
+      <div class="typing" id="typing"></div>
+      <div class="composer">
+        <div id="emojis" hidden></div>
+        <div class="cbox">
+          <textarea id="msg" rows="1" maxlength="2000" placeholder="Salona yaz..."></textarea>
+          <button class="icon-btn" data-act="emoji" title="Emoji" data-icon="emoji"></button>
+          <button class="icon-btn" data-act="send" title="Gönder" data-icon="send"></button>
+        </div>
+      </div>
+    </div>
+  </aside>
+</div>
+<div id="ctx" hidden></div>
+<div id="modal" hidden></div>
+<div id="toast"></div>
+<div id="remote-audios" hidden></div>
+
+<script>
+/* ============================================================
+   Yardımcılar
+   ============================================================ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ICONS = {
+  mic: 'M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z',
+  head: 'M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z',
+  cam: 'M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z',
+  screen: 'M20 3H4c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h6v2H8v2h8v-2h-2v-2h6c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 13H4V5h16v11z',
+  vol: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
+  chat: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
+  crown: 'M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z',
+  send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
+  people: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z',
+  emoji: 'M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm3.5-9c.83 0 1.5-.67 1.5-1.5S16.33 8 15.5 8 14 8.67 14 9.5s.67 1.5 1.5 1.5zm-7 0c.83 0 1.5-.67 1.5-1.5S9.33 8 8.5 8 7 8.67 7 9.5 7.67 11 8.5 11zm3.5 6.5c2.33 0 4.31-1.46 5.11-3.5H6.89c.8 2.04 2.78 3.5 5.11 3.5z',
+  full: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+  retry: 'M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z',
+  trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
+  gear: 'M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6a3.6 3.6 0 1 1 0-7.2 3.6 3.6 0 0 1 0 7.2z'
+};
+const ic = (n, sz = 20) => `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="currentColor"><path d="${ICONS[n]}"/></svg>`;
+const icSlash = (n, sz = 20, off = false) => `<span class="ib">${ic(n, sz)}${off ? `<svg class="slash" viewBox="0 0 24 24" width="${sz}" height="${sz}"><path d="M4 3.5l16 17" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>` : ''}</span>`;
+const hue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
+const av = (name, sz = 32) => `<span class="av" data-av="${esc(name)}" style="width:${sz}px;height:${sz}px;font-size:${sz * .44}px;background:hsl(${hue(name)} 45% 34%)">${esc(name[0] || '?').toUpperCase()}</span>`;
+const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set: (k, v) => localStorage.setItem(k, JSON.stringify(v)) };
+function toast(t) { const d = document.createElement('div'); d.textContent = t; $('#toast').append(d); setTimeout(() => d.remove(), 3500); }
+
+function preferH264(sdp) {
+  const lines = sdp.split('\r\n');
+  let mIdx = -1;
+  const h264 = [];
+  for (let i = 0; i < lines.length; i++) {
+    if (lines[i].startsWith('m=video')) mIdx = i;
+    const m = lines[i].match(/^a=rtpmap:(\d+)\s+H264\//i);
+    if (m) h264.push(m[1]);
+  }
+  if (mIdx !== -1 && h264.length) {
+    const p = lines[mIdx].split(' ');
+    const head = p.slice(0, 3), payloads = p.slice(3);
+    lines[mIdx] = [...head, ...h264, ...payloads.filter(x => !h264.includes(x))].join(' ');
+  }
+  return lines.join('\r\n');
+}
+
+/* ============================================================
+   Durum
+   ============================================================ */
+const S = { me: '', room: '', pw: '', owner: '', users: [], muted: [], deaf: [], cam: [], screen: [], history: [], typing: {} };
+const cfg = Object.assign({ micId: '', outId: '', ns: true, echo: true }, store.get('cfg', {}));
+const vols = store.get('vols', {});
+const speaking = new Set();
+let micMuted = false, deafened = false, premute = false;
+let micStream = null, camStream = null, screenStream = null;
+let focusKey = null;
+const streams = {};
+const tiles = new Map();
+const dismissed = new Set();
+const reqAt = {}, watchdogs = {};
+const outPC = {}, inPC = {}, iceQ = {};
+const voiceNodes = {};
+
+const rtcConfig = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'stun:stun.cloudflare.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  ],
+  iceCandidatePoolSize: 6
+};
+const peers = () => S.users.filter(u => u !== S.me);
+
+/* ============================================================
+   Ses motoru
+   ============================================================ */
+let actx = null, master = null;
+function initAudio() {
+  if (actx) return;
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  master = actx.createGain();
+  master.connect(actx.destination);
+  if (cfg.outId && actx.setSinkId) actx.setSinkId(cfg.outId).catch(() => {});
+}
+function tone(seq) {
+  if (!actx) return;
+  let t = actx.currentTime;
+  for (const [f, d] of seq) {
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.frequency.value = f; o.type = 'sine';
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.12, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(master); o.start(t); o.stop(t + d + .02); t += d;
+  }
+}
+const sndJoin = () => tone([[520, .09], [780, .12]]), sndLeave = () => tone([[600, .09], [380, .14]]), sndPing = () => tone([[880, .08], [1100, .1]]);
+
+/* ============================================================
+   WebSocket
+   ============================================================ */
+const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/ws`);
+const send = o => { if (ws.readyState === 1) ws.send(JSON.stringify(o)); };
+let replaced = false;
+ws.onclose = () => {
+  if ($('#app').hidden || $('#conn-lost')) return;
+  const d = document.createElement('div'); d.id = 'conn-lost';
+  d.innerHTML = (replaced ? 'Bu kullanıcı başka bir sekmede açıldı. ' : 'Bağlantı koptu. ') + '<button style="text-decoration:underline;font-weight:700" onclick="location.reload()">Yenile</button>';
+  document.body.append(d);
+};
+
+ws.onmessage = async ev => {
+  const m = JSON.parse(ev.data);
+  switch (m.event) {
+    case 'error_msg': $('#login-error').textContent = m.msg; break;
+    case 'room_joined':
+      S.me = m.you; S.history = m.history || [];
+      $('#login').hidden = true; $('#app').hidden = false;
+      document.title = 'popcorn';
+      onState(m, true);
+      renderChat();
+      ensureMic().then(ok => {
+        if (!ok) micMuted = true;
+        send({ event: 'media_status', mediaType: 'mic', active: !effMuted() });
+        send({ event: 'media_status', mediaType: 'deaf', active: deafened });
+        updateButtons(); reconcile();
+      });
+      break;
+    case 'state': onState(m); break;
+    case 'chat_message': onChat(m); break;
+    case 'chat_deleted': S.history = S.history.filter(x => x.id !== m.id); renderChat(); break;
+    case 'typing': S.typing[m.user] = Date.now(); renderTyping(); break;
+    case 'speaking': m.speaking ? speaking.add(m.user) : speaking.delete(m.user); applySpeaking(); break;
+    case 'replaced': replaced = true; break;
+    case 'kicked': alert('Salon sahibi seni salondan çıkardı.'); location.reload(); break;
+    case 'rtc_offer': await onOffer(m.sender, m.kind, m.offer); break;
+    case 'rtc_answer': await onAnswer(m.sender, m.kind, m.answer); break;
+    case 'rtc_request': if (S.users.includes(m.sender) && streamFor(m.kind)) { closeOut(`${m.sender}|${m.kind}`); ensureOut(m.sender, m.kind); } break;
+    case 'rtc_ice': await onIce(m); break;
+  }
+};
+
+/* ============================================================
+   Giriş
+   ============================================================ */
+const cid = localStorage.getItem('cid') || (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).slice(2) + Date.now().toString(36));
+localStorage.setItem('cid', cid);
+$('#l-user').value = localStorage.getItem('user') || '';
+$('#login-form').onsubmit = e => {
+  e.preventDefault();
+  const username = $('#l-user').value.trim();
+  if (!username) { $('#login-error').textContent = 'Kullanıcı adı yaz.'; return; }
+  if (ws.readyState !== 1) { $('#login-error').textContent = 'Sunucuya bağlanılıyor, birkaç saniye sonra tekrar dene.'; return; }
+  localStorage.setItem('user', username);
+  initAudio(); if (actx.state === 'suspended') actx.resume();
+  send({ event: 'join_room', username, cid });
+};
+
+/* ============================================================
+   Durum güncelleme
+   ============================================================ */
+function onState(st, first = false) {
+  const before = new Set(S.users);
+  Object.assign(S, { owner: st.owner, users: st.users, muted: st.muted, deaf: st.deaf, cam: st.cam, screen: st.screen });
+  if (!first) {
+    for (const u of S.users) if (!before.has(u)) sndJoin();
+    for (const u of before) if (!S.users.includes(u)) sndLeave();
+  }
+  for (const u of [...speaking]) if (!S.users.includes(u)) speaking.delete(u);
+  $('#title').innerHTML = `<span class="dot"></span>Salon 01<span class="count">${S.users.length} kişi</span>`;
+  renderMembers(); updateButtons(); syncStage(); reconcile();
+}
+
+function renderMembers() {
+  $('#mem-title').textContent = `Çevrimiçi — ${S.users.length}`;
+  $('#mem-list').innerHTML = S.users.map(u => `<div class="mem" data-user="${esc(u)}"><span class="avs">${av(u, 30)}<i class="sd ${S.deaf.includes(u) ? 'dn' : S.muted.includes(u) ? 'mt' : ''}"></i></span>
+    <span class="nm">${esc(u)}${u === S.me ? ' (sen)' : ''}</span>
+    <span class="st">${S.screen.includes(u) ? '<span class="tag">CANLI</span>' : ''}${S.cam.includes(u) ? ic('cam', 14) : ''}
+    ${S.deaf.includes(u) ? icSlash('head', 14, true) : S.muted.includes(u) ? icSlash('mic', 14, true) : ''}
+    ${u === S.owner ? `<span class="crown" title="Salon sahibi">${ic('crown', 15)}</span>` : ''}</span></div>`).join('');
+  applySpeaking();
+}
+
+function applySpeaking() {
+  $$('[data-av]').forEach(el => el.classList.toggle('speaking', speaking.has(el.dataset.av)));
+  for (const [k, t] of tiles) t.el.classList.toggle('speaking', k.endsWith('|user') && speaking.has(k.split('|')[0]));
+}
+
+/* ---------- Sohbet ---------- */
+const fmtTime = ts => new Date(ts).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+function fmtText(t) {
+  let imgs = '';
+  let h = esc(t).replace(/https?:\/\/[^\s<]+/g, u => {
+    if (/\.(gif|png|jpe?g|webp)(\?[^\s<]*)?$/i.test(u)) {
+      imgs += `<img class="chat-img" src="${u}" alt="görsel" loading="lazy" />`;
+    }
+    return `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`;
+  });
+  [...S.users].sort((a, b) => b.length - a.length).forEach(u => { const tag = '@' + esc(u); h = h.split(tag).join(`<span class="mention">${tag}</span>`); });
+  return h + imgs;
+}
+const mentionsMe = t => t.toLowerCase().includes('@' + S.me.toLowerCase());
+
+function renderChat() {
+  const box = $('#msgs');
+  const nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 120;
+  let prev = null, html = '';
+  for (const m of S.history) {
+    if (m.system) { html += `<div class="sysmsg">${esc(m.text)}</div>`; prev = null; continue; }
+    const grouped = prev && prev.sender === m.sender && m.ts - prev.ts < 300000;
+    const can = m.sender === S.me || S.me === S.owner;
+    html += `<div class="msg ${grouped ? '' : 'first'} ${mentionsMe(m.text) ? 'mentioned' : ''}">
+      <div class="gut">${grouped ? `<span class="t">${fmtTime(m.ts)}</span>` : av(m.sender, 32)}</div>
+      <div class="body">${grouped ? '' : `<div class="hd"><b style="color:hsl(${hue(m.sender)} 65% 70%)">${esc(m.sender)}</b>${m.sender === S.owner ? `<span class="crown">${ic('crown', 13)}</span>` : ''}<small>${fmtTime(m.ts)}</small></div>`}
+      <div class="tx">${fmtText(m.text)}</div></div>
+      ${can ? `<div class="tools"><button class="icon-btn" data-delmsg="${m.id}" title="Sil" style="width:26px;height:26px">${ic('trash', 14)}</button></div>` : ''}</div>`;
+    prev = m;
+  }
+  box.innerHTML = html;
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+function onChat(m) {
+  S.history.push(m);
+  if (S.history.length > 200) S.history.shift();
+  if (!m.system && m.sender !== S.me) {
+    if (!ui.chat) { unread++; updateBadge(); if (mentionsMe(m.text)) sndPing(); }
+    else if (document.hidden && mentionsMe(m.text)) sndPing();
+  }
+  const box = $('#msgs'), nb = box.scrollHeight - box.scrollTop - box.clientHeight < 160 || m.sender === S.me;
+  renderChat();
+  if (nb) box.scrollTop = box.scrollHeight;
+  if (m.sender) delete S.typing[m.sender];
+  renderTyping();
+}
+
+function renderTyping() {
+  const now = Date.now();
+  const names = Object.keys(S.typing).filter(u => now - S.typing[u] < 4000 && u !== S.me);
+  $('#typing').textContent = names.length ? `${names.join(', ')} yazıyor...` : '';
+}
+setInterval(renderTyping, 1000);
+
+function sendMsg() {
+  const t = $('#msg'), text = t.value.trim();
+  if (!text) return;
+  send({ event: 'chat', text });
+  t.value = ''; t.style.height = 'auto'; $('#emojis').hidden = true;
+}
+let lastTyping = 0;
+$('#msg').addEventListener('input', e => {
+  const t = e.target; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 130) + 'px';
+  if (Date.now() - lastTyping > 3000 && t.value) { lastTyping = Date.now(); send({ event: 'typing' }); }
+});
+$('#msg').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+$('#emojis').innerHTML = '🍿 🎬 🎥 🎞️ 🥤 🍫 🍕 😂 🤣 😍 😎 🥹 😭 😡 👍 👏 🔥 ❤️ 💀 😱 🤔 😅 🙄 🤝 👀 ✨ 🎮 🎧 💯 😮 🥲 🫡'.split(' ').map(e => `<button type="button" data-emoji="${e}">${e}</button>`).join('');
+
+/* ============================================================
+   Mikrofon / kulaklık
+   ============================================================ */
+const effMuted = () => micMuted || deafened;
+
+async function ensureMic() {
+  if (micStream) return true;
+  if (!navigator.mediaDevices) { toast('Mikrofon için sayfa HTTPS (veya localhost) üzerinden açılmalı.'); return false; }
+  const base = { echoCancellation: cfg.echo, noiseSuppression: cfg.ns, autoGainControl: true };
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: cfg.micId ? { ...base, deviceId: { exact: cfg.micId } } : base, video: false });
+  } catch (e) {
+    try { micStream = await navigator.mediaDevices.getUserMedia({ audio: base, video: false }); }
+    catch (e2) { toast('Mikrofon açılamadı, sadece dinleyebilirsin.'); return false; }
+  }
+  micStream.getAudioTracks().forEach(t => t.enabled = !effMuted());
+  startMeter(micStream);
+  return true;
+}
+
+function toggleMic() {
+  if (deafened) { toggleDeaf(); return; }
+  if (!micStream) { micMuted = false; ensureMic().then(ok => { if (!ok) micMuted = true; applyMicState(); reconcile(); }); return; }
+  micMuted = !micMuted;
+  applyMicState();
+}
+function toggleDeaf() {
+  deafened = !deafened;
+  if (deafened) { premute = micMuted; micMuted = true; } else micMuted = premute;
+  if (master) master.gain.value = deafened ? 0 : 1;
+  Object.values(voiceNodes).forEach(n => { if (!n.gain) n.el.muted = deafened; });
+  $$('.tile video').forEach(v => { if (!v.dataset.self) v.muted = deafened || v.dataset.cam === '1'; });
+  applyMicState();
+  send({ event: 'media_status', mediaType: 'deaf', active: deafened });
+}
+function applyMicState() {
+  if (micStream) micStream.getAudioTracks().forEach(t => t.enabled = !effMuted());
+  send({ event: 'media_status', mediaType: 'mic', active: !effMuted() });
+  updateButtons();
+}
+
+/* ---------- Konuşma algılama ---------- */
+let meterTimer = null, meterSrc = null, lastVoice = 0, spkNow = false;
+function startMeter(stream) {
+  stopMeter();
+  meterSrc = actx.createMediaStreamSource(stream);
+  const an = actx.createAnalyser(); an.fftSize = 512; meterSrc.connect(an);
+  const buf = new Uint8Array(an.fftSize);
+  meterTimer = setInterval(() => {
+    an.getByteTimeDomainData(buf);
+    let s = 0; for (const v of buf) { const d = (v - 128) / 128; s += d * d; }
+    if (!effMuted() && Math.sqrt(s / buf.length) > .035) lastVoice = Date.now();
+    const sp = Date.now() - lastVoice < 300;
+    if (sp !== spkNow) { spkNow = sp; sp ? speaking.add(S.me) : speaking.delete(S.me); applySpeaking(); send({ event: 'speaking', speaking: sp }); }
+  }, 100);
+}
+function stopMeter() {
+  clearInterval(meterTimer); meterTimer = null;
+  if (meterSrc) { try { meterSrc.disconnect(); } catch {} meterSrc = null; }
+  if (spkNow) { spkNow = false; send({ event: 'speaking', speaking: false }); }
+}
+
+/* ---------- Kamera ---------- */
+async function toggleCam() {
+  if (camStream) return stopCam();
+  if (!navigator.mediaDevices) return toast('Kamera için sayfa HTTPS (veya localhost) üzerinden açılmalı.');
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } }, audio: false });
+  } catch { return toast('Kameraya erişilemedi.'); }
+  camStream.getVideoTracks()[0].onended = stopCam;
+  streams[S.me + '|cam'] = camStream;
+  send({ event: 'media_status', mediaType: 'cam', active: true });
+  updateButtons(); syncStage();
+}
+function stopCam() {
+  if (!camStream) return;
+  camStream.getTracks().forEach(t => t.stop()); camStream = null;
+  delete streams[S.me + '|cam'];
+  send({ event: 'media_status', mediaType: 'cam', active: false });
+  reconcile(); updateButtons();
+}
+
+/* ---------- Ekran yayını ---------- */
+const BITRATE = { '1080|60': 6e6, '1080|30': 4e6, '720|60': 3.5e6, '720|30': 2.5e6, '480|60': 1.5e6, '480|30': 1e6 };
+function qualityConstraints() {
+  const h = +$('#q-res').value, f = +$('#q-fps').value, w = { 1080: 1920, 720: 1280, 480: 854 }[h];
+  return { width: { ideal: w, max: w }, height: { ideal: h, max: h }, frameRate: { ideal: f, max: f } };
+}
+async function tuneSenders() {
+  const bps = BITRATE[`${$('#q-res').value}|${$('#q-fps').value}`] || 2.5e6;
+  for (const [k, pc] of Object.entries(outPC)) {
+    if (!k.endsWith('|screen')) continue;
+    for (const s of pc.getSenders()) {
+      if (!s.track || s.track.kind !== 'video') continue;
+      try { const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}]; p.encodings[0].maxBitrate = bps; await s.setParameters(p); } catch {}
+    }
+  }
+}
+async function applyQuality() {
+  if (!screenStream) return;
+  try { await screenStream.getVideoTracks()[0].applyConstraints(qualityConstraints()); } catch {}
+  tuneSenders();
+}
+async function toggleScreen() {
+  if (screenStream) return stopScreen();
+  const isIPadDesktop = navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  const isMobileOrTablet = isAndroid || /iPad|iPhone|iPod/i.test(navigator.userAgent) || isIPadDesktop;
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    if (isAndroid) {
+      return toast('Android tarayıcıları web üzerinden ekran paylaşımını desteklemiyor. Kamera butonunu kullanabilirsin.');
+    }
+    if (isIPadDesktop) {
+      return toast('iPad Safari\'de adres çubuğundan "Mobil Web Sitesi İste" seçeneğini açıp tekrar dene.');
+    }
+    return toast('Bu cihaz ekran paylaşımını desteklemiyor.');
+  }
+
+  try {
+    if (isMobileOrTablet) {
+      try {
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+      } catch (e1) {
+        if (e1 && e1.name === 'NotAllowedError') throw e1;
+        screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+      }
+    } else {
+      screenStream = await navigator.mediaDevices.getDisplayMedia({
+        video: qualityConstraints(),
+        audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, restrictOwnAudio: true },
+        selfBrowserSurface: 'exclude',
+        systemAudio: 'include',
+        surfaceSwitching: 'include'
+      });
+    }
+  } catch (err) {
+    if (err && err.name !== 'NotAllowedError') {
+      toast('Ekran paylaşımı başlatılamadı: ' + err.name);
+    }
+    return;
+  }
+
+  if (!screenStream.getAudioTracks().length) {
+    toast(isMobileOrTablet
+      ? 'Ekran paylaşımı başladı (iOS cihazlarda sistem sesi paylaşılamaz).'
+      : 'Yayında ses yok. Paylaşım penceresinde "Sistem sesini paylaş" / "Sekme sesini paylaş" kutusunu işaretle (Chrome/Edge).');
+  }
+  const vt = screenStream.getVideoTracks()[0];
+  vt.contentHint = 'motion'; vt.onended = stopScreen;
+  streams[S.me + '|screen'] = screenStream;
+  send({ event: 'media_status', mediaType: 'screen', active: true });
+  updateButtons();
+}
+function stopScreen() {
+  if (!screenStream) return;
+  screenStream.getTracks().forEach(t => t.stop()); screenStream = null;
+  delete streams[S.me + '|screen'];
+  if (focusKey === S.me + '|screen') focusKey = null;
+  send({ event: 'media_status', mediaType: 'screen', active: false });
+  reconcile(); updateButtons();
+}
+
+/* ============================================================
+   WebRTC
+   ============================================================ */
+const streamFor = k => k === 'voice' ? micStream : k === 'cam' ? camStream : screenStream;
+
+function reconcile() {
+  const ps = peers();
+  for (const key of Object.keys(outPC)) {
+    const [v, kind] = key.split('|');
+    if (!ps.includes(v) || !streamFor(kind)) closeOut(key);
+  }
+  for (const u of ps) for (const kind of ['voice', 'cam', 'screen']) if (streamFor(kind)) ensureOut(u, kind);
+  for (const key of Object.keys(inPC)) {
+    const [s, kind] = key.split('|');
+    if (!ps.includes(s) || (kind === 'cam' && !S.cam.includes(s)) || (kind === 'screen' && !S.screen.includes(s))) closeIn(key);
+  }
+  for (const s of ps) for (const kind of ['cam', 'screen']) {
+    const key = `${s}|${kind}`;
+    const isActive = (kind === 'cam' ? S.cam : S.screen).includes(s);
+    if (!isActive || inPC[key] || reqAt[key]) continue;
+    reqAt[key] = setTimeout(() => {
+      delete reqAt[key];
+      if ((kind === 'cam' ? S.cam : S.screen).includes(s) && !inPC[key] && S.users.includes(s)) {
+        send({ event: 'rtc_request', target: s, kind });
+      }
+    }, 2500);
+  }
+  syncStage();
+}
+
+async function ensureOut(viewer, kind) {
+  const key = `${viewer}|${kind}`;
+  if (outPC[key]) return;
+  const stream = streamFor(kind); if (!stream) return;
+  const pc = new RTCPeerConnection(rtcConfig);
+  outPC[key] = pc;
+  stream.getTracks().forEach(t => pc.addTrack(t, stream));
+  pc.onicecandidate = e => e.candidate && send({ event: 'rtc_ice', target: viewer, streamer: S.me, kind, candidate: e.candidate });
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'failed' && outPC[key] === pc) { closeOut(key); setTimeout(reconcile, 1500); }
+  };
+  try {
+    const offer = await pc.createOffer();
+    offer.sdp = preferH264(offer.sdp);
+    await pc.setLocalDescription(offer);
+    send({ event: 'rtc_offer', target: viewer, kind, offer: pc.localDescription });
+    if (kind === 'screen') tuneSenders();
+  } catch { closeOut(key); }
+}
+
+async function onOffer(from, kind, offer) {
+  const key = `${from}|${kind}`;
+  if (inPC[key]) closeIn(key);
+  const pc = new RTCPeerConnection(rtcConfig);
+  inPC[key] = pc;
+
+  watchdogs[key] = setTimeout(() => {
+    if (inPC[key] === pc && pc.connectionState !== 'connected') {
+      closeIn(key);
+      if (S.users.includes(from)) send({ event: 'rtc_request', target: from, kind });
+    }
+  }, 5000);
+
+  pc.ontrack = e => attachRemote(from, kind, e.streams[0] || new MediaStream([e.track]));
+  pc.onicecandidate = e => e.candidate && send({ event: 'rtc_ice', target: from, streamer: from, kind, candidate: e.candidate });
+  pc.onconnectionstatechange = () => {
+    if (pc.connectionState === 'connected') { clearTimeout(watchdogs[key]); delete watchdogs[key]; }
+    else if (pc.connectionState === 'failed' && inPC[key] === pc) { closeIn(key); setTimeout(reconcile, 1500); }
+  };
+  try {
+    await pc.setRemoteDescription(offer);
+    await flushIce('in|' + key, pc);
+    const answer = await pc.createAnswer();
+    answer.sdp = preferH264(answer.sdp);
+    await pc.setLocalDescription(answer);
+    send({ event: 'rtc_answer', target: from, kind, answer: pc.localDescription });
+  } catch { closeIn(key); }
+}
+
+async function onAnswer(from, kind, answer) {
+  const key = `${from}|${kind}`, pc = outPC[key];
+  if (!pc || pc.signalingState !== 'have-local-offer') return;
+  try { await pc.setRemoteDescription(answer); await flushIce('out|' + key, pc); } catch {}
+}
+
+async function onIce(m) {
+  const mine = m.streamer === S.me;
+  const key = `${m.sender}|${m.kind}`;
+  const pc = mine ? outPC[key] : inPC[key];
+  const qk = (mine ? 'out|' : 'in|') + key;
+  if (pc && pc.remoteDescription) { try { await pc.addIceCandidate(m.candidate); } catch {} }
+  else (iceQ[qk] ||= []).push(m.candidate);
+}
+async function flushIce(qk, pc) {
+  for (const c of iceQ[qk] || []) { try { await pc.addIceCandidate(c); } catch {} }
+  delete iceQ[qk];
+}
+
+function closeOut(key) { const pc = outPC[key]; delete outPC[key]; delete iceQ['out|' + key]; if (pc) try { pc.close(); } catch {} }
+function closeIn(key) {
+  clearTimeout(watchdogs[key]); delete watchdogs[key];
+  const pc = inPC[key]; delete inPC[key]; delete iceQ['in|' + key];
+  if (pc) try { pc.close(); } catch {}
+  const [u, kind] = key.split('|');
+  if (kind === 'voice') dropVoice(u); else delete streams[key];
+}
+
+const ua = navigator.userAgent;
+const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const useWebAudio = !(isIOS || /^((?!chrome|android).)*safari/i.test(ua));
+function attachRemote(user, kind, stream) {
+  if (kind === 'voice') {
+    dropVoice(user);
+    const el = document.createElement('audio'); el.srcObject = stream; el.autoplay = true; el.playsInline = true;
+    $('#remote-audios').append(el);
+    if (useWebAudio) {
+      el.muted = true;
+      el.play().catch(() => {});
+      const src = actx.createMediaStreamSource(stream), gain = actx.createGain();
+      gain.gain.value = vols[user] ?? 1;
+      src.connect(gain).connect(master);
+      voiceNodes[user] = { el, src, gain };
+    } else {
+      el.muted = deafened; el.volume = Math.min(1, vols[user] ?? 1);
+      el.play().catch(() => toast('Ses için ekrana dokun.'));
+      voiceNodes[user] = { el };
+    }
+  } else {
+    streams[`${user}|${kind}`] = stream;
+    syncStage();
+  }
+}
+function dropVoice(u) { const n = voiceNodes[u]; if (!n) return; try { n.src && n.src.disconnect(); n.gain && n.gain.disconnect(); } catch {} n.el.srcObject = null; n.el.remove(); delete voiceNodes[u]; }
+
+/* ============================================================
+   Sahne & Tam Ekran
+   ============================================================ */
+function makeTile(key) {
+  const [u, kind] = key.split('|');
+  const el = document.createElement('div'); el.className = 'tile'; el.dataset.key = key;
+  el.innerHTML = `<div class="avwrap">${av(u, 64)}</div><div class="ph" hidden>Yayın bağlanıyor…</div><video autoplay playsinline hidden></video>
+    <div class="nameplate"></div><div class="tt"></div>`;
+  const video = $('video', el);
+  if (u === S.me) video.dataset.self = '1';
+  if (kind === 'user') video.dataset.cam = '1';
+  const tt = $('.tt', el);
+  if (kind === 'screen' && u !== S.me) {
+    const r = document.createElement('input'); r.type = 'range'; r.min = 0; r.max = 100; r.value = 100; r.title = 'Yayın sesi';
+    r.oninput = () => video.volume = r.value / 100; r.onclick = e => e.stopPropagation(); tt.append(r);
+  }
+  const t = { el, video, key };
+  if (u !== S.me) {
+    const retry = document.createElement('button'); retry.innerHTML = ic('retry', 15); retry.title = 'Bağlantıyı yenile';
+    retry.onclick = e => {
+      e.stopPropagation();
+      const k = `${u}|${kind === 'user' ? 'cam' : 'screen'}`;
+      closeIn(k);
+      send({ event: 'rtc_request', target: u, kind: kind === 'user' ? 'cam' : 'screen' });
+      toast(`${u} bağlantısı yenileniyor...`);
+    };
+    tt.append(retry);
+  }
+  const fs = document.createElement('button'); fs.innerHTML = ic('full', 15); fs.title = 'Tam ekran';
+  fs.onclick = e => { e.stopPropagation(); toggleTileFullscreen(t); };
+  tt.append(fs);
+  el.onclick = () => {
+    if (!video.dataset.self && kind === 'screen' && !deafened) video.muted = false;
+    if (fsElem() || el.classList.contains('pfs')) { video.play().catch(() => {}); return; }
+    video.play().catch(() => {});
+    if (focusKey === key) { focusKey = null; dismissed.add(key); } else { focusKey = key; dismissed.delete(key); }
+    layoutStage();
+  };
+  el.ondblclick = () => toggleTileFullscreen(t);
+  tiles.set(key, t);
+  return t;
+}
+
+const fsElem = () => document.fullscreenElement || document.webkitFullscreenElement;
+function toggleTileFullscreen(t) {
+  if (fsElem()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+  if (t.el.classList.contains('pfs')) { t.el.classList.remove('pfs'); document.body.classList.remove('pfs-on'); return; }
+  const fallback = () => {
+    if (t.video.webkitEnterFullscreen && !t.video.hidden) { try { t.video.webkitEnterFullscreen(); return; } catch {} }
+    t.el.classList.add('pfs'); document.body.classList.add('pfs-on');
+  };
+  const req = t.el.requestFullscreen || t.el.webkitRequestFullscreen;
+  if (!req) return fallback();
+  try {
+    const p = req.call(t.el);
+    if (p && p.then) p.then(() => { if (t.key.endsWith('|screen') && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }).catch(fallback);
+  } catch { fallback(); }
+}
+document.addEventListener('fullscreenchange', () => { if (!fsElem() && screen.orientation && screen.orientation.unlock) try { screen.orientation.unlock(); } catch {} });
+
+function updateTile(t) {
+  const [u, kind] = t.key.split('|');
+  const stream = streams[`${u}|${kind === 'user' ? 'cam' : 'screen'}`];
+  const camOn = kind === 'user' && S.cam.includes(u) && stream;
+  const show = kind === 'screen' ? !!stream : !!camOn;
+  const shouldMute = !!(t.video.dataset.self || kind === 'user' || deafened);
+  if (show) {
+    if (t.video.srcObject !== stream) {
+      t.video.srcObject = stream;
+      t.video.muted = shouldMute;
+      t.video.play().catch(() => {
+        t.video.muted = true;
+        t.video.play().catch(() => {});
+        if (!shouldMute) toast('Yayın sesini açmak için ekrana dokun.');
+      });
+    } else {
+      t.video.muted = shouldMute;
+    }
+  } else if (t.video.srcObject) {
+    t.video.srcObject = null;
+  }
+  t.video.hidden = !show;
+  $('.avwrap', t.el).hidden = kind === 'screen' || show;
+  $('.ph', t.el).hidden = !(kind === 'screen' && !stream);
+  t.el.classList.toggle('self-cam', u === S.me && kind === 'user');
+  const flags = kind === 'user' ? (S.deaf.includes(u) ? icSlash('head', 14, true) : S.muted.includes(u) ? icSlash('mic', 14, true) : '') : '';
+  $('.nameplate', t.el).innerHTML = `${kind === 'screen' ? '<span class="tag">CANLI</span> ' : ''}${esc(u)}${u === S.me ? ' (sen)' : ''} ${flags}`;
+}
+
+function syncStage() {
+  $('#alone').hidden = S.users.length > 1;
+  const want = [];
+  for (const u of S.users) { want.push(u + '|user'); if (S.screen.includes(u)) want.push(u + '|screen'); }
+  for (const [k, t] of tiles) if (!want.includes(k)) { t.el.remove(); tiles.delete(k); dismissed.delete(k); if (focusKey === k) focusKey = null; }
+  for (const k of want) updateTile(tiles.get(k) || makeTile(k));
+  if (!focusKey) { const sc = want.find(k => k.endsWith('|screen') && streams[k]); if (sc && !dismissed.has(sc)) focusKey = sc; }
+  layoutStage();
+}
+function layoutStage() {
+  const fa = $('#focus'), gr = $('#grid');
+  for (const [k, t] of tiles) {
+    const target = k === focusKey ? fa : gr;
+    if (t.el.parentNode !== target) { target.append(t.el); t.video.play().catch(() => {}); }
+    t.el.classList.toggle('focus', k === focusKey);
+  }
+  fa.hidden = !focusKey;
+  $('#stage-main').classList.toggle('has-focus', !!focusKey);
+  applySpeaking();
+}
+
+/* ============================================================
+   Butonlar
+   ============================================================ */
+function updateButtons() {
+  $$('[data-icon]').forEach(b => { if (!b.dataset.done) { b.innerHTML = ic(b.dataset.icon, +b.dataset.sz || 19); b.dataset.done = 1; } });
+  $$('[data-act=mic]').forEach(b => { const off = effMuted(); b.innerHTML = icSlash('mic', 21, off); b.classList.toggle('off', off); });
+  $$('[data-act=deaf]').forEach(b => { b.innerHTML = icSlash('head', 21, deafened); b.classList.toggle('off', deafened); });
+  $$('[data-act=cam]').forEach(b => b.classList.toggle('on', !!camStream));
+  $$('[data-act=screen]').forEach(b => b.classList.toggle('live', !!screenStream));
+}
+
+document.addEventListener('click', e => {
+  if (!e.target.closest('#ctx')) $('#ctx').hidden = true;
+  if (!e.target.closest('#emojis') && !e.target.closest('[data-act=emoji]')) $('#emojis').hidden = true;
+  const dm = e.target.closest('[data-delmsg]'), em = e.target.closest('[data-emoji]'), u = e.target.closest('[data-user]'), a = e.target.closest('[data-act]');
+  if (dm) { send({ event: 'chat_delete', id: dm.dataset.delmsg }); return; }
+  if (em) { const ta = $('#msg'); ta.value += em.dataset.emoji; ta.focus(); return; }
+  if (u && !a) { userMenu(u.dataset.user, e.clientX, e.clientY); return; }
+  if (!a) return;
+  switch (a.dataset.act) {
+    case 'mic': toggleMic(); break;
+    case 'deaf': toggleDeaf(); break;
+    case 'cam': toggleCam(); break;
+    case 'screen': toggleScreen(); break;
+    case 'send': sendMsg(); break;
+    case 'toggle-members': ui.members = !ui.members; applyUI(); break;
+    case 'toggle-chat': ui.chat = !ui.chat; applyUI(); break;
+    case 'emoji': $('#emojis').hidden = !$('#emojis').hidden; break;
+    case 'settings': openSettings(); break;
+    case 'invite': copyInvite(); break;
+  }
+});
+$('#q-res').onchange = $('#q-fps').onchange = applyQuality;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#ctx').hidden = true; $('#modal').hidden = true; $$('.tile.pfs').forEach(el => el.classList.remove('pfs')); document.body.classList.remove('pfs-on'); } });
+
+/* ---------- Davet linki ---------- */
+async function copyText(t) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(t); return true; } } catch {}
+  try {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0';
+    document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok;
+  } catch { return false; }
+}
+async function copyInvite() {
+  let url = '';
+  try { url = ((await (await fetch('/api/info', { cache: 'no-store' })).json()).publicUrl) || ''; } catch {}
+  if (!url && !/^(localhost|127\.|\[::1\])/.test(location.hostname)) url = location.origin;
+  if (!url) return toast('Tünel linki hazırlanıyor (ilk açılışta cloudflared indirilir), birkaç saniye sonra tekrar dene.');
+  if (await copyText(url)) toast('Salon bileti kopyalandı: ' + url); else prompt('Linki kopyala:', url);
+}
+
+/* ---------- Kullanıcı menüsü ---------- */
+function userMenu(name, x, y) {
+  const m = $('#ctx');
+  const vol = Math.round((vols[name] ?? 1) * 100);
+  m.innerHTML = `<div class="h">${av(name, 28)}<b>${esc(name)}</b>${name === S.owner ? `<span class="crown">${ic('crown', 15)}</span>` : ''}</div>
+    ${name !== S.me ? `<label>Kullanıcı ses seviyesi: <span id="vv">${vol}%</span><input type="range" id="vr" min="0" max="200" value="${vol}"></label>` : ''}
+    ${S.me === S.owner && name !== S.me ? `<button class="danger" id="kick">Salondan çıkar</button>` : ''}`;
+  m.hidden = false;
+  m.style.left = Math.max(8, Math.min(x, innerWidth - 220)) + 'px'; m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 10)) + 'px';
+  m.onclick = e => e.stopPropagation();
+  const r = $('#vr', m);
+  if (r) r.oninput = () => { const v = r.value / 100; vols[name] = v; store.set('vols', vols); $('#vv', m).textContent = r.value + '%'; const n = voiceNodes[name]; if (n) { if (n.gain) n.gain.gain.value = v; else n.el.volume = Math.min(1, v); } };
+  const k = $('#kick', m); if (k) k.onclick = () => { send({ event: 'kick', user: name }); m.hidden = true; };
+}
+
+/* ---------- Ayarlar ---------- */
+async function openSettings() {
+  let devs = [];
+  try { devs = await navigator.mediaDevices.enumerateDevices(); } catch {}
+  const opts = (kind, cur) => `<option value="">Varsayılan</option>` + devs.filter(d => d.kind === kind).map(d => `<option value="${esc(d.deviceId)}" ${d.deviceId === cur ? 'selected' : ''}>${esc(d.label || 'Cihaz')}</option>`).join('');
+  const m = $('#modal');
+  m.innerHTML = `<div class="box"><h3 style="color:var(--head)">Ses ayarları</h3>
+    <label>Mikrofon<select id="s-mic">${opts('audioinput', cfg.micId)}</select></label>
+    <label ${actx && actx.setSinkId ? '' : 'hidden'}>Hoparlör<select id="s-out">${opts('audiooutput', cfg.outId)}</select></label>
+    <label class="chk"><input type="checkbox" id="s-ns" ${cfg.ns ? 'checked' : ''}> Gürültü engelleme</label>
+    <label class="chk"><input type="checkbox" id="s-echo" ${cfg.echo ? 'checked' : ''}> Yankı engelleme</label>
+    <button class="btn" id="s-close">Tamam</button></div>`;
+  m.hidden = false;
+  m.onclick = e => { if (e.target === m) m.hidden = true; };
+  $('#s-close').onclick = () => m.hidden = true;
+  const save = () => store.set('cfg', cfg);
+  $('#s-mic').onchange = async e => { cfg.micId = e.target.value; save(); await restartMic(); };
+  $('#s-out').onchange = e => { cfg.outId = e.target.value; save(); if (actx.setSinkId) actx.setSinkId(cfg.outId || '').catch(() => toast('Hoparlör değiştirilemedi.')); };
+  $('#s-ns').onchange = async e => { cfg.ns = e.target.checked; save(); await restartMic(); };
+  $('#s-echo').onchange = async e => { cfg.echo = e.target.checked; save(); await restartMic(); };
+}
+async function restartMic() {
+  if (!micStream) return;
+  const old = micStream; micStream = null;
+  if (!(await ensureMic())) { micStream = old; return; }
+  const track = micStream.getAudioTracks()[0];
+  for (const [k, pc] of Object.entries(outPC)) if (k.endsWith('|voice')) {
+    const s = pc.getSenders().find(x => x.track && x.track.kind === 'audio');
+    if (s) try { await s.replaceTrack(track); } catch {}
+  }
+  old.getTracks().forEach(t => t.stop());
+}
+
+/* ---------- Salondakiler / sohbet panelleri ---------- */
+const mobileMQ = matchMedia('(max-width:900px)');
+const ui = Object.assign({ members: !mobileMQ.matches, chat: !mobileMQ.matches }, store.get('ui', {}));
+let unread = 0;
+function updateBadge() { const b = $('#chat-badge'); b.hidden = !unread; b.textContent = unread > 9 ? '9+' : unread; }
+function applyUI() {
+  $('#left-side').classList.toggle('hide', !ui.members);
+  $('#right-side').classList.toggle('hide', !ui.chat);
+  $('#tg-members').classList.toggle('active', ui.members);
+  $('#tg-chat').classList.toggle('active', ui.chat);
+  if (ui.chat) { unread = 0; const box = $('#msgs'); box.scrollTop = box.scrollHeight; }
+  updateBadge(); store.set('ui', ui);
+}
+
+document.addEventListener('click', () => {
+  if (actx && actx.state === 'suspended') actx.resume();
+  Object.values(voiceNodes).forEach(n => n.el.play().catch(() => {}));
+  $$('.tile video').forEach(v => {
+    if (!v.hidden && v.srcObject) {
+      if (!v.dataset.self && v.dataset.cam !== '1' && !deafened) v.muted = false;
+      v.play().catch(() => {});
+    }
+  });
+}, true);
+
+updateButtons();
+applyUI();
+</script>
+</body>
+</html>
